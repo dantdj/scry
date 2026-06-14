@@ -3,11 +3,15 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
 )
+
+type searchFunc func(path string, query string, out io.Writer) error
 
 type SearchMethod string
 
@@ -15,8 +19,8 @@ const (
 	SearchMethodBasic SearchMethod = "basic"
 )
 
-var validSearchMethods = map[SearchMethod]struct{}{
-	SearchMethodBasic: {},
+var searchMethods = map[SearchMethod]searchFunc{
+	SearchMethodBasic: BasicSearch,
 }
 
 type SearchTargetKind string
@@ -35,7 +39,7 @@ type SearchOptions struct {
 
 func parseSearchMethod(value string) (SearchMethod, error) {
 	method := SearchMethod(value)
-	if _, ok := validSearchMethods[method]; !ok {
+	if _, ok := searchMethods[method]; !ok {
 		return "", fmt.Errorf("unsupported search method %q", value)
 	}
 
@@ -90,8 +94,24 @@ func validateArgs(options *SearchOptions, method *string) cobra.PositionalArgs {
 	}
 }
 
-func BasicSearchFile(path string, query string) error {
-	fmt.Println("Searching in file:", path, "for query:", query)
+func BasicSearch(path string, query string, out io.Writer) error {
+	targetKind, err := inspectTarget(path)
+	if err != nil {
+		return err
+	}
+
+	if targetKind == SearchTargetFile {
+		return BasicSearchFile(path, query, out)
+	}
+
+	if targetKind == SearchTargetDirectory {
+		return BasicSearchDirectory(path, query, out)
+	}
+
+	return fmt.Errorf("unsupported target kind %q", targetKind)
+}
+
+func BasicSearchFile(path string, query string, out io.Writer) error {
 	file, err := os.Open(path)
 	if err != nil {
 		return fmt.Errorf("failed to open file %q: %w", path, err)
@@ -103,14 +123,20 @@ func BasicSearchFile(path string, query string) error {
 	for scanner.Scan() {
 		line++
 		if strings.Contains(scanner.Text(), query) {
-			fmt.Printf("%s:%d:%s\n", path, line, scanner.Text())
+			if _, err := fmt.Fprintf(out, "%s:%d:%s\n", path, line, scanner.Text()); err != nil {
+				return fmt.Errorf("write match output: %w", err)
+			}
 		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		return fmt.Errorf("scan file %q: %w", path, err)
 	}
 
 	return nil
 }
 
-func BasicSearchDirectory(directory string, query string) error {
+func BasicSearchDirectory(directory string, query string, out io.Writer) error {
 	files, err := os.ReadDir(directory)
 	if err != nil {
 		return fmt.Errorf("failed to read directory %q: %w", directory, err)
@@ -120,8 +146,8 @@ func BasicSearchDirectory(directory string, query string) error {
 		if file.IsDir() {
 			continue // Skip subdirectories for simplicity
 		}
-		filePath := directory + "/" + file.Name()
-		err := BasicSearchFile(filePath, query)
+		filePath := filepath.Join(directory, file.Name())
+		err := BasicSearchFile(filePath, query, out)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error searching in file %q: %v\n", filePath, err)
 		}

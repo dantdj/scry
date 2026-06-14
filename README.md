@@ -24,8 +24,7 @@ go run . --method basic README.md scry
 go run . -m basic testdata/generated needle
 ```
 
-Search execution is currently a placeholder, so the command validates arguments
-but does not emit matches yet.
+Matching lines are emitted as `<path>:<lineNumber>:<text>`.
 
 ## Test data
 
@@ -40,3 +39,20 @@ Useful options:
 - `-seed 1234` makes the generated files repeatable.
 - `-terms needle,scry,search` injects known terms occasionally so searches have predictable hits.
 - `-min-words` and `-max-words` control line length.
+
+## Benchmarks
+
+Run internal search method benchmarks:
+
+```sh
+go test -run '^$' -bench 'BenchmarkSearch' -benchmem ./...
+```
+
+For before/after comparisons, capture repeated runs and compare them with
+`benchstat`:
+
+```sh
+go test -run '^$' -bench 'BenchmarkSearch' -benchmem -count=10 ./... > old.txt
+go test -run '^$' -bench 'BenchmarkSearch' -benchmem -count=10 ./... > new.txt
+benchstat old.txt new.txt
+```

@@ -35,14 +35,11 @@ func newRootCommand(runner searchRunner) *cobra.Command {
 }
 
 func runSearch(options SearchOptions) error {
-	if options.TargetKind == SearchTargetFile {
-		return BasicSearchFile(options.Path, options.Query)
+	search, ok := searchMethods[options.Method]
+	if !ok {
+		// Should never be hit, as target kind is calculated, but just in case...
+		return fmt.Errorf("unsupported search method %q", options.Method)
 	}
 
-	if options.TargetKind == SearchTargetDirectory {
-		return BasicSearchDirectory(options.Path, options.Query)
-	}
-
-	// Should never be hit, as target kind is calculated, but just in case...
-	return fmt.Errorf("unsupported target kind %q", options.TargetKind)
+	return search(options.Path, options.Query, os.Stdout)
 }
