@@ -24,6 +24,9 @@ profile.cov
 go.work
 go.work.sum
 
+# Generated local search fixtures
+testdata/generated/
+
 # env file
 .env
 
