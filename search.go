@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
@@ -86,4 +88,43 @@ func validateArgs(options *SearchOptions, method *string) cobra.PositionalArgs {
 
 		return nil
 	}
+}
+
+func BasicSearchFile(path string, query string) error {
+	fmt.Println("Searching in file:", path, "for query:", query)
+	file, err := os.Open(path)
+	if err != nil {
+		return fmt.Errorf("failed to open file %q: %w", path, err)
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	line := 0
+	for scanner.Scan() {
+		line++
+		if strings.Contains(scanner.Text(), query) {
+			fmt.Printf("%s:%d:%s\n", path, line, scanner.Text())
+		}
+	}
+
+	return nil
+}
+
+func BasicSearchDirectory(directory string, query string) error {
+	files, err := os.ReadDir(directory)
+	if err != nil {
+		return fmt.Errorf("failed to read directory %q: %w", directory, err)
+	}
+
+	for _, file := range files {
+		if file.IsDir() {
+			continue // Skip subdirectories for simplicity
+		}
+		filePath := directory + "/" + file.Name()
+		err := BasicSearchFile(filePath, query)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error searching in file %q: %v\n", filePath, err)
+		}
+	}
+	return nil
 }

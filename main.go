@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -34,5 +35,14 @@ func newRootCommand(runner searchRunner) *cobra.Command {
 }
 
 func runSearch(options SearchOptions) error {
-	return nil
+	if options.TargetKind == SearchTargetFile {
+		return BasicSearchFile(options.Path, options.Query)
+	}
+
+	if options.TargetKind == SearchTargetDirectory {
+		return BasicSearchDirectory(options.Path, options.Query)
+	}
+
+	// Should never be hit, as target kind is calculated, but just in case...
+	return fmt.Errorf("unsupported target kind %q", options.TargetKind)
 }
