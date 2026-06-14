@@ -1,6 +1,32 @@
 # scry
 grep-like tool. Building to learn more about fast text search.
 
+## Usage
+
+Run the CLI with a path to search and the string to search for:
+
+```sh
+go run . <path> <query>
+```
+
+The path can be a file or a directory:
+
+```sh
+go run . README.md scry
+go run . testdata/generated needle
+```
+
+Choose the search method with `--method` or `-m`. The only supported method
+right now is `basic`:
+
+```sh
+go run . --method basic README.md scry
+go run . -m basic testdata/generated needle
+```
+
+Search execution is currently a placeholder, so the command validates arguments
+but does not emit matches yet.
+
 ## Test data
 
 Generate random text files for local search testing:
